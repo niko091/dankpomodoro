@@ -6,17 +6,19 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 export function validatePlugin(root: string): void {
     const read = (file: string) => readFileSync(resolve(root, file), "utf8");
     const manifest = JSON.parse(read("plugin.json"));
-    for (const field of ["id", "name", "description", "version", "author", "type", "component", "settings", "license", "requires_dms"]) {
+    for (const field of ["id", "name", "description", "version", "author", "type", "settings", "license", "requires_dms"]) {
         assert.equal(typeof manifest[field], "string", "Missing manifest field: " + field);
         assert.ok(manifest[field].trim(), "Empty manifest field: " + field);
     }
     assert.match(manifest.id, /^[a-z][a-zA-Z0-9]*$/, "Plugin ID must be camelCase");
-    assert.equal(manifest.type, "widget");
+    assert.equal(manifest.type, "composite");
     assert.match(manifest.version, /^\d+\.\d+\.\d+$/, "Version must be X.Y.Z");
     assert.equal(manifest.version, JSON.parse(read("package.json")).version, "Package and manifest versions differ");
     assert.match(manifest.requires_dms, /^>=\d+\.\d+\.\d+$/);
-    for (const field of ["component", "settings"]) {
-        const path = relative(root, resolve(root, manifest[field]));
+    for (const field of ["daemon", "widget", "settings"]) {
+        const entry = field === "settings" ? manifest.settings : manifest.components?.[field];
+        assert.equal(typeof entry, "string", "Missing entry point: " + field);
+        const path = relative(root, resolve(root, entry));
         assert.ok(path && !path.startsWith("..") && !isAbsolute(path), field + " must stay inside the plugin");
         assert.ok(statSync(resolve(root, path)).isFile(), field + " must reference a file");
     }

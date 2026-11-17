@@ -11,7 +11,6 @@ Item {
     property int iconSize: 24
     property int textSize: 14
     property var barConfig: null
-    property real dpr: 1
     property real popoutWidth: 400
     property var parentScreen: null
     property bool popoutClosed: false

@@ -8,6 +8,7 @@ const archive = "dist/DankPomodoroTimerPlusPlus.tar.gz";
 execFileSync("tar", [
     "-czf", archive,
     "plugin.json",
+    "PomodoroDaemon.qml",
     "DankPomodoroWidget.qml",
     "DankPomodoroSettings.qml",
     "MinuteChart.qml",

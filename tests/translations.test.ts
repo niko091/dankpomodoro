@@ -4,7 +4,7 @@ import test from "node:test";
 
 const read = (file: string): string => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const catalog: Record<string, Record<string, string>> = JSON.parse(read("translations/it.json"));
-const files = ["DankPomodoroWidget.qml", "DankPomodoroSettings.qml", "MinuteChart.qml", "PomodoroPresetsSetting.qml", "PomodoroDashboard.qml", "FocusChart.qml", "DashboardStatCard.qml"];
+const files = ["PomodoroDaemon.qml", "DankPomodoroWidget.qml", "DankPomodoroSettings.qml", "MinuteChart.qml", "PomodoroPresetsSetting.qml", "PomodoroDashboard.qml", "FocusChart.qml", "DashboardStatCard.qml"];
 
 test("Italian catalog covers every DMS translation call and preserves placeholders", () => {
     const terms = new Set<string>();
@@ -36,6 +36,6 @@ test("visible UI literals use DMS translation calls; metadata defaults to Englis
     }
     const manifest = JSON.parse(read("plugin.json"));
     assert.equal(manifest.description, "Pomodoro timer with configurable presets, work minutes, streaks and history dashboard");
-    assert.equal(manifest.type, "widget");
+    assert.equal(manifest.type, "composite");
     assert.ok(manifest.permissions.includes("process"), "Completion notifications execute the dms command");
 });

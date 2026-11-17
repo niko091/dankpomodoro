@@ -1,3 +1,5 @@
 pragma Singleton
 import QtQuick
-QtObject { property bool soundsEnabled: false }
+QtObject {
+    function getPluginSettingsForPlugin(pid) { return PluginService.settings[pid] ?? {}; }
+}

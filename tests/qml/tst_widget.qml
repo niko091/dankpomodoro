@@ -13,6 +13,11 @@ TestCase {
     height: 1080
     visible: true
     when: windowShown
+    property var daemon
+    Component {
+        id: daemonFactory
+        App.PomodoroDaemon { pluginId: "dankPomodoroTimerPlusPlus"; pluginService: PluginService }
+    }
     property var widget
     property var popup
 
@@ -28,6 +33,11 @@ TestCase {
         App.DankPomodoroSettings { width: 440; pluginService: PluginService }
     }
 
+    function setSettings(values) {
+        PluginService.settings = { [widget.pluginId]: values };
+        PluginService.pluginDataChanged(widget.pluginId);
+    }
+
     function init() {
         failOnWarning(/.*/);
         I18n.pluginTranslations = {};
@@ -35,6 +45,10 @@ TestCase {
         PluginService.globalVars = {};
         PluginService.states = {};
         PluginService.settings = {};
+        SessionData.setDoNotDisturb(false);
+        daemon = createTemporaryObject(daemonFactory, testCase);
+        verify(daemon !== null);
+        PluginService.pluginDaemonInstances = { [daemon.pluginId]: daemon };
         widget = createTemporaryObject(widgetFactory, testCase);
         verify(widget !== null);
         popup = createTemporaryObject(widget.popoutContent, testCase, { width: 440 });
@@ -65,6 +79,7 @@ TestCase {
             compare(findChild(pill, "barTimerIcon").size, 24);
             compare(findChild(pill, "barTimerText").font.pixelSize, 14);
         }
+        compare(findChild(vertical, "barTimerText").text, "25\n00");
         widget.iconSize = 32;
         widget.textSize = 18;
         for (const pill of [horizontal, vertical]) {
@@ -81,8 +96,8 @@ TestCase {
         widget.surfaceLive = true;
         tryVerify(() => Logic.Pomodoro.dateKey(widget.today) === Logic.Pomodoro.dateKey(new Date()));
         widget.surfaceLive = false;
-        widget.toggleTimer();
-        compare(housekeeping.running, true);
+        widget.daemon.toggleTimer();
+        compare(housekeeping.running, false);
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), Date.now() - 1500000));
         tryCompare(widget, "totalMinutes", 25);
@@ -93,10 +108,90 @@ TestCase {
         compare(housekeeping.running, true);
     }
 
+    function test_daemonCompletesAfterLastWidgetIsRemoved() {
+        const second = createTemporaryObject(widgetFactory, testCase);
+        compare(widget.daemon, second.daemon);
+        const ipc = findChild(daemon, "pomodoroIpc");
+        compare(ipc.target, "pomodoroTimerPlusPlus");
+        compare(findChild(widget, "pomodoroIpc"), null);
+        compare(findChild(second, "pomodoroIpc"), null);
+        compare(ipc.startWork(), "POMODORO_WORK_STARTED");
+        verify(second.timer.running);
+        const pid = widget.pluginId;
+        popup.destroy();
+        second.destroy();
+        widget.destroy();
+        tryVerify(() => !Qt.isQtObject(widget) && !Qt.isQtObject(second));
+        PluginService.setGlobalVar(pid, "timer",
+            Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), Date.now() - 1500000));
+        tryVerify(() => daemon.timer.mode === "shortBreak");
+        compare(Logic.Pomodoro.totalMinutes(PluginService.loadPluginState(pid, "minutesByDay", {})), 25);
+        compare(Logic.Pomodoro.totalMinutes(daemon.sessionStats.sessionsByDay), 1);
+        compare(Quickshell.commands.length, 1);
+        const reopened = createTemporaryObject(widgetFactory, testCase);
+        compare(reopened.totalMinutes, 25);
+        compare(reopened.timer.mode, "shortBreak");
+    }
+
+    function test_delayedSettingsServicePreservesExistingProfiles() {
+        const pid = widget.pluginId;
+        PluginService.savePluginData(pid, "timerProfiles", [{workMinutes: 42, breakMinutes: 7, longBreakMinutes: 21}]);
+        const settings = createTemporaryObject(settingsFactory, testCase, {pluginService: null});
+        const editor = findChild(settings, "timerProfilesEditor");
+        verify(!editor.enabled);
+        settings.pluginService = PluginService;
+        compare(editor.profiles[0].workMinutes, 42);
+        editor.addProfile();
+        const saved = PluginService.loadPluginData(pid, "timerProfiles", []);
+        compare(saved.length, 2);
+        compare(saved[0].workMinutes, 42);
+        compare(saved[0].longBreakMinutes, 21);
+    }
+
+    function test_editSelectedProfileDuringWork() {
+        const pid = widget.pluginId;
+        PluginService.savePluginData(pid, "timerProfiles", [
+            {workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15},
+            {workMinutes: 50, breakMinutes: 10, longBreakMinutes: 15}
+        ]);
+        PluginService.savePluginState(pid, "activePreset", "50/10/15");
+        PluginService.setGlobalVar(pid, "timer",
+            Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 50), Date.now() - 30 * 60000));
+        const settings = createTemporaryObject(settingsFactory, testCase);
+        findChild(settings, "timerProfilesEditor").editProfile(1, "longBreakMinutes", 20);
+        compare(widget.selectedTimerLabel, "50/10/20");
+        compare(widget.timer.mode, "work");
+        verify(widget.timer.running);
+        compare(widget.timer.durationMs, 50 * 60000);
+        compare(Quickshell.commands.length, 0);
+        daemon.registerSession();
+        compare(widget.totalMinutes, 30);
+    }
+
+    function test_dndOwnershipAndCompletionSound() {
+        setSettings({ autoSetDND: true, playCompletionSound: false });
+        SessionData.setDoNotDisturb(true);
+        daemon.toggleTimer();
+        daemon.toggleTimer();
+        verify(SessionData.doNotDisturb);
+        SessionData.setDoNotDisturb(false);
+        daemon.toggleTimer();
+        verify(SessionData.doNotDisturb);
+        PluginService.savePluginData(widget.pluginId, "autoSetDND", false);
+        verify(!SessionData.doNotDisturb);
+        daemon.timerComplete();
+        compare(Quickshell.commands.length, 1);
+        compare(Quickshell.commands[0].slice(4, 6).join(" "), "--hint boolean:suppress-sound:true");
+        PluginService.savePluginData(widget.pluginId, "playCompletionSound", true);
+        daemon.timerComplete();
+        compare(Quickshell.commands.length, 2);
+        compare(Quickshell.commands[1].indexOf("boolean:suppress-sound:true"), -1);
+    }
+
     function test_weeklyCardsAlignmentAndComparison() {
         widget.today = new Date(2026, 10, 7, 12);
-        widget.history = { "2026-10-26": 100, "2026-11-02": 150 };
-        widget.sessionStats = Logic.Pomodoro.cleanSessionStats({ sessionsByDay: { "2026-10-26": 2, "2026-11-02": 3 } });
+        daemon.history = { "2026-10-26": 100, "2026-11-02": 150 };
+        daemon.sessionStats = Logic.Pomodoro.cleanSessionStats({ sessionsByDay: { "2026-10-26": 2, "2026-11-02": 3 } });
         widget.dashboardVisible = true;
         wait(10);
         for (const name of ["weeklyMinutesCard", "weeklySessionsCard"]) {
@@ -120,17 +215,17 @@ TestCase {
             compare(findChild(card, "statValue").mapToItem(card, 0, 0).y, valueY);
             compare(findChild(card, "statTitle").mapToItem(card, 0, 0).y, titleY);
         }
-        widget.history = { "2026-11-02": 150 };
+        daemon.history = { "2026-11-02": 150 };
         const minutesComparison = findChild(findChild(widget.dashboardWindow, "weeklyMinutesCard"), "statComparison");
         compare(minutesComparison.visible, true);
         compare(minutesComparison.text, "— vs last week");
-        widget.history = {};
+        daemon.history = {};
         compare(minutesComparison.text, "0% vs last week");
     }
 
     function test_streakMinimumSetting() {
         widget.today = new Date(2026, 10, 7, 12);
-        widget.history = { "2026-11-05": 25, "2026-11-06": 30, "2026-11-07": 10 };
+        daemon.history = { "2026-11-05": 25, "2026-11-06": 30, "2026-11-07": 10 };
         compare(widget.streakMinimumMinutes, 1);
         compare(widget.streakDays, 3);
         const settings = createTemporaryObject(settingsFactory, testCase);
@@ -156,45 +251,44 @@ TestCase {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 760000));
-        widget.registerSession();
+        widget.daemon.registerSession();
         // A recent session can span local midnight; fixed-date tests cover its daily allocation.
-        compare(widget.totalMinutes, 12);
         compare(widget.totalMinutes, 12);
         verify(widget.streakDays >= 1 && widget.streakDays <= 2);
         compare(widget.timer.running, false);
         compare(widget.timer.remainingMs, 1500000);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.totalMinutes, 12);
 
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         compare(widget.timer.running, true);
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         compare(widget.timer.running, false);
-        widget.resetTimer();
+        widget.daemon.resetTimer();
         compare(widget.totalMinutes, 12);
 
         const other = createTemporaryObject(widgetFactory, testCase);
         compare(other.totalMinutes, 12);
         compare(other.timer.remainingMs, 1500000);
-        other.selectMode("shortBreak", false);
-        other.registerSession();
+        other.daemon.selectMode("shortBreak", false);
+        other.daemon.registerSession();
         compare(other.totalMinutes, 12);
     }
 
     function test_autoCompleteAndDND() {
-        widget.pluginData = { autoSetDND: true };
-        widget.toggleTimer();
+        setSettings({ autoSetDND: true });
+        widget.daemon.toggleTimer();
         compare(SessionData.doNotDisturb, true);
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         compare(SessionData.doNotDisturb, false);
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 1500000));
-        widget.timerComplete();
+        widget.daemon.timerComplete();
         compare(widget.totalMinutes, 25);
         compare(widget.timer.mode, "shortBreak");
         compare(widget.timer.running, false);
-        widget.timerComplete();
+        widget.daemon.timerComplete();
         compare(widget.totalMinutes, 25);
         compare(widget.timer.mode, "work");
     }
@@ -220,12 +314,12 @@ TestCase {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 120000));
-        compare(widget.selectMode("shortBreak", false), false);
+        compare(widget.daemon.selectMode("shortBreak", false), false);
         compare(widget.timer.mode, "work");
         compare(widget.totalMinutes, 0);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.totalMinutes, 2);
-        compare(widget.selectMode("shortBreak", false), true);
+        compare(widget.daemon.selectMode("shortBreak", false), true);
         compare(widget.timer.mode, "shortBreak");
     }
 
@@ -249,9 +343,9 @@ TestCase {
         verify(choice !== null);
         mouseClick(choice);
         compare(menu.menuOpen, false);
-        compare(widget.activePreset.key, "50/10");
+        compare(widget.selectedTimerKey, "50/10");
         compare(widget.timer.remainingMs, 50 * 60000);
-        compare(widget.shortBreakDuration, 10);
+        compare(widget.daemon.shortBreakDuration, 10);
         compare(PluginService.loadPluginState(widget.pluginId, "activePreset", ""), "50/10");
         widget.dashboardVisible = true;
         widget.dashboardWindow.close();
@@ -260,56 +354,56 @@ TestCase {
         compare(menu.currentValue, "50/10");
         keyClick(Qt.Key_Escape);
         compare(menu.menuOpen, false);
-        compare(widget.activePreset.key, "50/10");
+        compare(widget.selectedTimerKey, "50/10");
         mouseClick(button);
         compare(menu.menuOpen, true);
         mouseClick(testCase, 10, 800);
         compare(menu.menuOpen, false);
-        compare(widget.activePreset.key, "50/10");
+        compare(widget.selectedTimerKey, "50/10");
         const second = createTemporaryObject(widgetFactory, testCase);
-        compare(second.activePreset.key, "50/10");
-        compare(second.workDuration, 50);
+        compare(second.selectedTimerKey, "50/10");
+        compare(second.daemon.workDuration, 50);
         compare(second.timer.remainingMs, 50 * 60000);
-        second.selectPreset("25/5");
-        compare(widget.activePreset.key, "25/5");
+        second.daemon.selectPreset("25/5");
+        compare(widget.selectedTimerKey, "25/5");
         compare(widget.timer.remainingMs, 25 * 60000);
     }
 
     function test_customPresetSettingsAndRemoval() {
-        widget.pluginData = { timerPresets: "40/8, 90/15" };
+        setSettings({ timerPresets: "40/8, 90/15" });
         compare(widget.timerPresets.length, 2);
-        compare(widget.activePreset.key, "40/8");
+        compare(widget.selectedTimerKey, "40/8");
         compare(widget.timer.remainingMs, 40 * 60000);
-        widget.selectPreset("90/15");
-        compare(widget.workDuration, 90);
-        compare(widget.shortBreakDuration, 15);
-        widget.selectPreset("invalid");
-        compare(widget.activePreset.key, "90/15");
-        widget.pluginData = { timerPresets: "40/8" };
-        compare(widget.activePreset.key, "40/8");
-        widget.pluginData = { timerPresets: "invalid" };
-        compare(widget.activePreset.key, "25/5");
+        widget.daemon.selectPreset("90/15");
+        compare(widget.daemon.workDuration, 90);
+        compare(widget.daemon.shortBreakDuration, 15);
+        widget.daemon.selectPreset("invalid");
+        compare(widget.selectedTimerKey, "90/15");
+        setSettings({ timerPresets: "40/8" });
+        compare(widget.selectedTimerKey, "40/8");
+        setSettings({ timerPresets: "invalid" });
+        compare(widget.selectedTimerKey, "25/5");
     }
 
     function test_presetChangeKeepsActiveWork() {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 10 * 60000));
-        widget.selectPreset("50/10");
+        widget.daemon.selectPreset("50/10");
         verify(widget.timer.running);
         verify(Math.abs(widget.timer.remainingMs - 40 * 60000) < 1000);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.totalMinutes, 10);
         compare(widget.timer.remainingMs, 50 * 60000);
-        widget.selectMode("shortBreak", false);
+        widget.daemon.selectMode("shortBreak", false);
         compare(widget.timer.remainingMs, 10 * 60000);
-        widget.selectPreset("25/5");
+        widget.daemon.selectPreset("25/5");
         compare(widget.timer.remainingMs, 5 * 60000);
     }
 
     function test_englishDefaultAndItalianLocaleSwitch() {
         widget.dashboardVisible = true;
-        widget.resetTimer();
+        widget.daemon.resetTimer();
         compare(widget.dashboardWindow.windowTitle, "Pomodoro Dashboard");
         compare(widget.sessionMessage, "Session reset");
         verify(popup.detailsText.indexOf("min today") >= 0);
@@ -335,7 +429,7 @@ TestCase {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 60000));
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.sessionMessage, "Sessione registrata: 1 min");
         verify(popup.detailsText.indexOf("Streak: 1 giorno") >= 0);
         I18n.unregisterPluginTranslations(widget.pluginId);
@@ -344,23 +438,23 @@ TestCase {
         verify(popup.detailsText.indexOf("Streak: 1 day") >= 0);
         compare(chart.months[0], "Jan");
 
-        widget.timerComplete();
+        widget.daemon.timerComplete();
         compare(Quickshell.commands[0][4], "Pomodoro complete");
         I18n.registerPluginTranslations(widget.pluginId, catalog);
-        widget.timerComplete();
+        widget.daemon.timerComplete();
         compare(Quickshell.commands[1][4], "Pausa terminata");
     }
 
     function test_configurableQuickActionsAndLongBreak() {
         compare(widget.quickActionKeys.join(","), "work,shortBreak,dashboard");
         verify(findChild(popup, "quickAction-longBreak") === null);
-        widget.pluginData = {
+        setSettings({
             showWorkAction: false,
             showDashboardAction: false,
             showLongBreakAction: true,
             longBreakDuration: "20",
             autoSetDND: true
-        };
+        });
         waitForRendering(popup);
         compare(widget.quickActionKeys.join(","), "shortBreak,longBreak");
         const action = findChild(popup, "quickAction-longBreak");
@@ -372,16 +466,16 @@ TestCase {
         compare(widget.timer.remainingMs, 20 * 60000);
         compare(widget.timer.running, false);
         compare(findChild(popup, "recordSessionButton").enabled, false);
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         compare(SessionData.doNotDisturb, false);
-        widget.resetTimer();
+        widget.daemon.resetTimer();
         compare(widget.timer.mode, "longBreak");
         compare(widget.timer.remainingMs, 20 * 60000);
-        widget.timerComplete();
+        widget.daemon.timerComplete();
         compare(widget.totalMinutes, 0);
         compare(widget.timer.mode, "work");
 
-        widget.pluginData = { showWorkAction: false, showShortBreakAction: false, showDashboardAction: false };
+        setSettings({ showWorkAction: false, showShortBreakAction: false, showDashboardAction: false });
         compare(widget.quickActionKeys.length, 0);
     }
 
@@ -399,8 +493,8 @@ TestCase {
         compare(widget.displayMs, 0);
         compare(widget.timer.running, false);
         compare(PluginService.loadPluginState(widget.pluginId, "activePreset", ""), "stopwatch");
-        widget.pluginData = { autoSetDND: true };
-        widget.toggleTimer();
+        setSettings({ autoSetDND: true });
+        widget.daemon.toggleTimer();
         wait(300);
         verify(widget.timer.running);
         verify(widget.timer.elapsedMs > 0);
@@ -409,7 +503,7 @@ TestCase {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("stopwatch", 0), now - 760000));
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         compare(widget.timer.running, false);
         compare(SessionData.doNotDisturb, false);
         compare(Logic.Pomodoro.formatTime(widget.displayMs), "12:40");
@@ -421,32 +515,32 @@ TestCase {
         compare(widget.timer.mode, "stopwatch");
         compare(widget.timer.elapsedMs, 0);
         compare(widget.timer.running, false);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.totalMinutes, 12);
         const second = createTemporaryObject(widgetFactory, testCase);
         compare(second.timer.mode, "stopwatch");
         compare(second.selectedTimerKey, "stopwatch");
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("stopwatch", 0), now - 180000));
-        widget.resetTimer();
+        widget.daemon.resetTimer();
         compare(widget.timer.elapsedMs, 0);
         compare(widget.totalMinutes, 12);
-        widget.selectPreset("25/5");
+        widget.daemon.selectPreset("25/5");
         compare(widget.timer.mode, "work");
         compare(widget.timer.remainingMs, 25 * 60000);
-        widget.pluginData = { showStopwatch: false };
+        setSettings({ showStopwatch: false });
         verify(menu.optionValues.indexOf("stopwatch") < 0);
-        widget.selectPreset("stopwatch");
+        widget.daemon.selectPreset("stopwatch");
         compare(widget.timer.mode, "work");
-        widget.pluginData = { showStopwatch: true };
+        setSettings({ showStopwatch: true });
         verify(menu.optionValues.indexOf("stopwatch") >= 0);
-        widget.selectPreset("stopwatch");
+        widget.daemon.selectPreset("stopwatch");
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("stopwatch", 0), Date.now() - 120000));
-        widget.pluginData = { showStopwatch: false };
+        setSettings({ showStopwatch: false });
         compare(widget.timer.mode, "work");
         verify(widget.timer.elapsedMs >= 120000);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(widget.totalMinutes, 14);
     }
 
@@ -475,11 +569,11 @@ TestCase {
         compare(editor.profiles[2].breakMinutes, 9);
         compare(editor.profiles[2].longBreakMinutes, 22);
         compare(widget.timerPresets.length, 3);
-        widget.selectPreset("45/9/22");
-        compare(widget.workDuration, 45);
-        compare(widget.shortBreakDuration, 9);
-        compare(widget.longBreakDuration, 22);
-        widget.selectMode("longBreak", false);
+        widget.daemon.selectPreset(editor.profiles[2].id);
+        compare(widget.daemon.workDuration, 45);
+        compare(widget.daemon.shortBreakDuration, 9);
+        compare(widget.daemon.longBreakDuration, 22);
+        widget.daemon.selectMode("longBreak", false);
         compare(widget.timer.remainingMs, 22 * 60000);
         const reopened = createTemporaryObject(settingsFactory, testCase);
         const restored = findChild(reopened, "timerProfilesEditor");
@@ -497,7 +591,7 @@ TestCase {
         const existing = {};
         existing[key] = 60;
         PluginService.savePluginState(widget.pluginId, "minutesByDay", existing);
-        widget.toggleTimer();
+        widget.daemon.toggleTimer();
         widget.openDashboard();
         const dashboard = widget.dashboardWindow;
         verify(dashboard.shouldBeVisible);
@@ -513,13 +607,13 @@ TestCase {
         const now = Date.now();
         PluginService.setGlobalVar(widget.pluginId, "timer",
             Logic.Pomodoro.toggle(Logic.Pomodoro.createTimer("work", 25), now - 760000));
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(dashboard.summary.totalMinutes, 72);
         compare(dashboard.summary.totalSessions, 1);
         compare(dashboard.summary.averageMinutes, 12);
         compare(dashboard.sessionStats.trackingSince, key);
         verify(PluginService.loadPluginState(widget.pluginId, "sessionStats", {}).sessionsByDay[key] === 1);
-        widget.registerSession();
+        widget.daemon.registerSession();
         compare(dashboard.summary.totalSessions, 1);
         waitForRendering(dashboard.contentLoader.item);
         mouseClick(findChild(dashboard, "dashboard-group-weeks"));

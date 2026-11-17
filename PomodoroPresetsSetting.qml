@@ -54,7 +54,9 @@ Column {
         saveProfiles();
     }
 
-    onSettingsRootChanged: loadValue()
+    readonly property var pluginService: settingsRoot?.pluginService ?? null
+    enabled: !!pluginService
+    onPluginServiceChanged: loadValue()
     Component.onCompleted: loadValue()
 
     ListModel {
@@ -62,7 +64,7 @@ Column {
     }
 
     Connections {
-        target: editor.settingsRoot?.pluginService ?? null
+        target: editor.pluginService
         function onPluginDataChanged(changedPluginId) {
             if (changedPluginId === editor.pluginId)
                 editor.loadValue();

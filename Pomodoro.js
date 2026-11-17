@@ -197,13 +197,13 @@ var Pomodoro;
             for (const item of value) {
                 if (!item || typeof item !== "object")
                     continue;
-                const row = {
+                const durations = {
                     workMinutes: Number(item.workMinutes),
                     breakMinutes: Number(item.breakMinutes),
                     longBreakMinutes: Number(item.longBreakMinutes)
                 };
-                if (Object.keys(row).every(key => isValidMinutes(row[key])))
-                    rows.push(row);
+                if (Object.values(durations).every(isValidMinutes))
+                    rows.push(Object.assign({ id: typeof item.id === "string" && item.id ? item.id : Object.values(durations).join("/") }, durations));
             }
         }
         if (typeof value === "string") {
@@ -214,24 +214,36 @@ var Pomodoro;
                 const workMinutes = Number(match[1]);
                 const breakMinutes = Number(match[2]);
                 if (isValidMinutes(workMinutes) && isValidMinutes(breakMinutes))
-                    rows.push({ workMinutes, breakMinutes, longBreakMinutes });
+                    rows.push({ id: workMinutes + "/" + breakMinutes, workMinutes, breakMinutes, longBreakMinutes });
             });
         }
+        // Legacy configurations may contain identical rows. Keep each editable row identifiable.
+        const ids = new Set();
+        for (const row of rows) {
+            const base = row.id;
+            let suffix = 1;
+            while (ids.has(row.id))
+                row.id = base + "#" + suffix++;
+            ids.add(row.id);
+        }
         return rows.length > 0 ? rows : [
-            { workMinutes: 25, breakMinutes: 5, longBreakMinutes },
-            { workMinutes: 50, breakMinutes: 10, longBreakMinutes }
+            { id: "25/5", workMinutes: 25, breakMinutes: 5, longBreakMinutes },
+            { id: "50/10", workMinutes: 50, breakMinutes: 10, longBreakMinutes }
         ];
     }
     Pomodoro.profileRows = profileRows;
     function isValidMinutes(value) {
         return Number.isInteger(value) && value >= 1 && value <= 1440;
     }
-    function parsePresets(value, legacyLongBreak = 15) {
+    function parsePresets(value, legacyLongBreak = 15, selectedId = "") {
         const presets = [];
         for (const row of profileRows(value, legacyLongBreak)) {
-            const key = row.workMinutes + "/" + row.breakMinutes + (Array.isArray(value) ? "/" + row.longBreakMinutes : "");
-            if (!presets.some(preset => preset.key === key))
-                presets.push(Object.assign({ key }, row));
+            const label = row.workMinutes + "/" + row.breakMinutes + (Array.isArray(value) ? "/" + row.longBreakMinutes : "");
+            const index = presets.findIndex(preset => preset.label === label);
+            if (index < 0)
+                presets.push(Object.assign(Object.assign({}, row), { label }));
+            else if (row.id === selectedId)
+                presets[index] = Object.assign(Object.assign({}, row), { label });
         }
         return presets;
     }
@@ -242,11 +254,18 @@ var Pomodoro;
             return rows;
         if (rows[index][field] === minutes)
             return rows;
-        return rows.map((row, rowIndex) => rowIndex === index ? Object.assign(Object.assign({}, row), { [field]: minutes }) : Object.assign({}, row));
+        return rows.map((row, rowIndex) => {
+            if (rowIndex !== index)
+                return row;
+            return Object.assign(Object.assign({}, row), { [field]: minutes });
+        });
     }
     Pomodoro.editProfile = editProfile;
+    function newProfileId() {
+        return "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+    }
     function appendProfile(rows) {
-        return [...rows, { workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 }];
+        return [...rows, { id: newProfileId(), workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 }];
     }
     Pomodoro.appendProfile = appendProfile;
     function removeProfile(rows, index) {
@@ -254,7 +273,8 @@ var Pomodoro;
     }
     Pomodoro.removeProfile = removeProfile;
     function activePreset(presets, selectedKey) {
-        return presets.find(preset => preset.key === selectedKey)
+        return presets.find(preset => preset.id === selectedKey)
+            || presets.find(preset => preset.id.startsWith(selectedKey + "/"))
             || presets.find(preset => preset.workMinutes + "/" + preset.breakMinutes === selectedKey)
             || presets[0];
     }

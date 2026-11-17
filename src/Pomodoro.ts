@@ -27,12 +27,13 @@ namespace Pomodoro {
         return mode === "stopwatch" ? 0 : mode === "work" ? preset.workMinutes : mode === "longBreak" ? longBreakMinutes : preset.breakMinutes;
     }
     export interface TimerProfile {
+        id: string;
         workMinutes: number;
         breakMinutes: number;
         longBreakMinutes: number;
     }
     export interface Preset extends TimerProfile {
-        key: string;
+        label: string;
     }
 
     export function profileRows(value: unknown, legacyLongBreak = 15): TimerProfile[] {
@@ -41,13 +42,13 @@ namespace Pomodoro {
         if (Array.isArray(value)) {
             for (const item of value) {
                 if (!item || typeof item !== "object") continue;
-                const row = {
+                const durations = {
                     workMinutes: Number(item.workMinutes),
                     breakMinutes: Number(item.breakMinutes),
                     longBreakMinutes: Number(item.longBreakMinutes)
                 };
-                if (Object.keys(row).every(key => isValidMinutes(row[key as keyof TimerProfile])))
-                    rows.push(row);
+                if (Object.values(durations).every(isValidMinutes))
+                    rows.push({ id: typeof item.id === "string" && item.id ? item.id : Object.values(durations).join("/"), ...durations });
             }
         }
         if (typeof value === "string") {
@@ -57,12 +58,20 @@ namespace Pomodoro {
                 const workMinutes = Number(match[1]);
                 const breakMinutes = Number(match[2]);
                 if (isValidMinutes(workMinutes) && isValidMinutes(breakMinutes))
-                    rows.push({ workMinutes, breakMinutes, longBreakMinutes });
+                    rows.push({ id: workMinutes + "/" + breakMinutes, workMinutes, breakMinutes, longBreakMinutes });
             });
         }
+        // Legacy configurations may contain identical rows. Keep each editable row identifiable.
+        const ids = new Set<string>();
+        for (const row of rows) {
+            const base = row.id;
+            let suffix = 1;
+            while (ids.has(row.id)) row.id = base + "#" + suffix++;
+            ids.add(row.id);
+        }
         return rows.length > 0 ? rows : [
-            { workMinutes: 25, breakMinutes: 5, longBreakMinutes },
-            { workMinutes: 50, breakMinutes: 10, longBreakMinutes }
+            { id: "25/5", workMinutes: 25, breakMinutes: 5, longBreakMinutes },
+            { id: "50/10", workMinutes: 50, breakMinutes: 10, longBreakMinutes }
         ];
     }
 
@@ -70,26 +79,36 @@ namespace Pomodoro {
         return Number.isInteger(value) && value >= 1 && value <= 1440;
     }
 
-    export function parsePresets(value: unknown, legacyLongBreak = 15): Preset[] {
+    export function parsePresets(value: unknown, legacyLongBreak = 15, selectedId = ""): Preset[] {
         const presets: Preset[] = [];
         for (const row of profileRows(value, legacyLongBreak)) {
-            const key = row.workMinutes + "/" + row.breakMinutes + (Array.isArray(value) ? "/" + row.longBreakMinutes : "");
-            if (!presets.some(preset => preset.key === key))
-                presets.push({ key, ...row });
+            const label = row.workMinutes + "/" + row.breakMinutes + (Array.isArray(value) ? "/" + row.longBreakMinutes : "");
+            const index = presets.findIndex(preset => preset.label === label);
+            if (index < 0)
+                presets.push({ ...row, label });
+            else if (row.id === selectedId)
+                presets[index] = { ...row, label };
         }
         return presets;
     }
 
-    export function editProfile(rows: TimerProfile[], index: number, field: keyof TimerProfile, value: unknown): TimerProfile[] {
+    export function editProfile(rows: TimerProfile[], index: number, field: Exclude<keyof TimerProfile, "id">, value: unknown): TimerProfile[] {
         const minutes = Number(value);
         if (!rows[index] || !["workMinutes", "breakMinutes", "longBreakMinutes"].includes(field) || !isValidMinutes(minutes))
             return rows;
         if (rows[index][field] === minutes) return rows;
-        return rows.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: minutes } : { ...row });
+        return rows.map((row, rowIndex) => {
+            if (rowIndex !== index) return row;
+            return { ...row, [field]: minutes };
+        });
+    }
+
+    function newProfileId(): string {
+        return "profile-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
     }
 
     export function appendProfile(rows: TimerProfile[]): TimerProfile[] {
-        return [...rows, { workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 }];
+        return [...rows, { id: newProfileId(), workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 }];
     }
 
     export function removeProfile(rows: TimerProfile[], index: number): TimerProfile[] {
@@ -97,7 +116,8 @@ namespace Pomodoro {
     }
 
     export function activePreset(presets: Preset[], selectedKey: string): Preset {
-        return presets.find(preset => preset.key === selectedKey)
+        return presets.find(preset => preset.id === selectedKey)
+            || presets.find(preset => preset.id.startsWith(selectedKey + "/"))
             || presets.find(preset => preset.workMinutes + "/" + preset.breakMinutes === selectedKey)
             || presets[0];
     }

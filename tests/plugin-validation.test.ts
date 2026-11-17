@@ -11,7 +11,7 @@ function fixture(t: TestContext) {
     const manifest = JSON.parse(readFileSync(new URL("../plugin.json", import.meta.url), "utf8"));
     for (const file of ["package.json", "README.md", "LICENSE"])
         writeFileSync(join(root, file), readFileSync(new URL("../" + file, import.meta.url)));
-    for (const file of [manifest.component, manifest.settings])
+    for (const file of [manifest.components.widget, manifest.components.daemon, manifest.settings])
         writeFileSync(join(root, file), "import QtQuick\nItem {}\n");
     const save = () => writeFileSync(join(root, "plugin.json"), JSON.stringify(manifest));
     save();
@@ -38,10 +38,10 @@ test("plugin validation rejects incompatible IDs, missing permissions and versio
 
 test("plugin entry points must exist inside the distributable directory", t => {
     const { root, manifest, save } = fixture(t);
-    manifest.component = "../outside.qml";
+    manifest.components.daemon = "../outside.qml";
     save();
     assert.throws(() => validatePlugin(root), /inside the plugin/);
-    manifest.component = "missing.qml";
+    manifest.components.daemon = "missing.qml";
     save();
     assert.throws(() => validatePlugin(root), /ENOENT/);
 });

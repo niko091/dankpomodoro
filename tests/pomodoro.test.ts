@@ -142,14 +142,14 @@ test("display rounds remaining seconds upward without fractional seconds", () =>
 test("presets accept custom pairs, deduplicate and reject invalid durations", () => {
     const presets = P.parsePresets(" 25 / 5, 50/10;90/15\n25/5, 0/5, 5/0, 1441/5, 25.5/5, garbage");
     assert.deepEqual(plain(presets), [
-        { key: "25/5", workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 },
-        { key: "50/10", workMinutes: 50, breakMinutes: 10, longBreakMinutes: 15 },
-        { key: "90/15", workMinutes: 90, breakMinutes: 15, longBreakMinutes: 15 },
+        { id: "25/5", label: "25/5", workMinutes: 25, breakMinutes: 5, longBreakMinutes: 15 },
+        { id: "50/10", label: "50/10", workMinutes: 50, breakMinutes: 10, longBreakMinutes: 15 },
+        { id: "90/15", label: "90/15", workMinutes: 90, breakMinutes: 15, longBreakMinutes: 15 },
     ]);
     assert.equal(P.activePreset(presets, "50/10").workMinutes, 50);
-    assert.equal(P.activePreset(presets, "removed").key, "25/5");
+    assert.equal(P.activePreset(presets, "removed").label, "25/5");
     for (const value of [undefined, null, "", "invalid", "0/0", "1/1441"]) {
-        assert.deepEqual(plain(P.parsePresets(value).map((preset: { key: string }) => preset.key)), ["25/5", "50/10"]);
+        assert.deepEqual(plain(P.parsePresets(value).map((preset: { label: string }) => preset.label)), ["25/5", "50/10"]);
     }
 });
 
@@ -239,8 +239,8 @@ test("three-field profiles migrate legacy values and keep per-preset long breaks
     rows = P.editProfile(rows, 2, "workMinutes", "45");
     rows = P.editProfile(rows, 2, "breakMinutes", "9");
     rows = P.editProfile(rows, 2, "longBreakMinutes", "22");
-    assert.equal(P.parsePresets(rows)[2].key, "45/9/22");
-    assert.equal(P.activePreset(P.parsePresets(rows), "50/10").key, "50/10/20");
+    assert.equal(P.parsePresets(rows)[2].label, "45/9/22");
+    assert.equal(P.activePreset(P.parsePresets(rows), "50/10").label, "50/10/20");
     for (const invalid of ["", 0, -1, 1441, 1.5, "abc"]) {
         assert.equal(P.editProfile(rows, 2, "workMinutes", invalid), rows);
     }

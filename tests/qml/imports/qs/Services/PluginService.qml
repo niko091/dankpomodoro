@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 QtObject {
     property var globalVars: ({})
+    property var pluginDaemonInstances: ({})
     property var states: ({})
     property var settings: ({})
     signal pluginDataChanged(string pluginId)
