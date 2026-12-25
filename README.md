@@ -12,6 +12,12 @@ I started with [Dank Pomodoro Timer](https://github.com/duxlabs-dev/dux-plugin-r
 - **Customize quick actions.** Choose which shortcuts appear in the timer for work, short breaks, long breaks, and the dashboard.
 - **Review your progress.** Compare weeks, check your streak, and see which days and hours you spend the most time focusing.
 
+## Related DMS plugins
+
+[Time Manager](https://github.com/Zhainy/DmsTimeManager) lets you switch between a countdown, stopwatch, and Pomodoro timer from the bar. [DMS Clock](https://github.com/AlekseiTovkachev/dms-clock) combines Pomodoro and stopwatch controls with alarms and world clocks in DDash.
+
+Dank Pomodoro Timer++ focuses on tracking work across sessions. For example, record 18 minutes of a Pomodoro and then 12 minutes on the stopwatch. The dashboard counts two sessions and 30 minutes toward the same daily goal.
+
 ## Timer
 
 Choose a preset and press **Start**. For open-ended work, enable **Show Stopwatch** in the plugin settings and select it from the timer menu.

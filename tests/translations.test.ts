@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const read = (file: string): string => readFileSync(new URL("../" + file, import.meta.url), "utf8");
 const catalog: Record<string, Record<string, string>> = JSON.parse(read("translations/it.json"));
-const files = ["PomodoroDaemon.qml", "DankPomodoroWidget.qml", "DankPomodoroSettings.qml", "MinuteChart.qml", "PomodoroPresetsSetting.qml", "PomodoroDashboard.qml", "FocusChart.qml", "DashboardStatCard.qml"];
+const files = readdirSync(new URL("../", import.meta.url)).filter(file => file.endsWith(".qml"));
 
 test("Italian catalog covers every DMS translation call and preserves placeholders", () => {
     const terms = new Set<string>();
@@ -15,6 +15,8 @@ test("Italian catalog covers every DMS translation call and preserves placeholde
             terms.add(JSON.parse(match[1]));
     }
     assert.ok(terms.size > 60);
+    for (const key of Object.keys(catalog))
+        assert.ok(terms.has(key), "Unused Italian translation: " + key);
     for (const term of terms) {
         const translated = catalog[term]?.[term];
         assert.equal(typeof translated, "string", "Missing Italian translation: " + term);

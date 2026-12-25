@@ -8,7 +8,7 @@ import "Pomodoro.js" as Logic
 PluginComponent {
     id: root
     layerNamespacePlugin: "pomodoro-timer-plus-plus"
-    popoutWidth: 400
+    popoutWidth: Theme.fontSizeMedium * 28 + Theme.spacingS
     readonly property var daemon: pluginService?.pluginDaemonInstances[pluginId] ?? null
     enabled: daemon !== null
     readonly property var timer: daemon?.timer ?? Logic.Pomodoro.createTimer("work", 25)
@@ -61,7 +61,6 @@ PluginComponent {
     PomodoroDashboard {
         id: dashboard
         objectName: "pomodoroDashboard"
-        pluginId: root.pluginId
         history: root.history
         sessionStats: root.sessionStats
         today: root.today
@@ -137,13 +136,13 @@ PluginComponent {
             detailsText: I18n.trFor("dankPomodoroTimerPlusPlus", "%1 min today").arg(root.todayMinutes) + "  •  " + (root.streakDays === 1 ? I18n.trFor("dankPomodoroTimerPlusPlus", "Streak: 1 day") : I18n.trFor("dankPomodoroTimerPlusPlus", "Streak: %1 days").arg(root.streakDays)) + "  •  " + root.selectedTimerLabel
             headerActions: Component {
                 Item {
-                    width: 32
-                    height: 32
+                    width: presetButton.controlSize
+                    height: width
                     PomodoroIconButton {
                         id: presetButton
                         objectName: "presetSelectorButton"
-                        controlSize: 32
-                        iconSize: 20
+                        controlSize: Theme.iconSizeLarge
+                        iconSize: Theme.iconSizeMedium
                         iconName: "tune"
                         tooltipText: I18n.trFor("dankPomodoroTimerPlusPlus", "Choose Pomodoro timer")
                         Accessible.name: I18n.trFor("dankPomodoroTimerPlusPlus", "Choose Pomodoro timer")
@@ -160,7 +159,7 @@ PluginComponent {
                         popupAnchorItem: presetButton
                         focusReturnTarget: presetButton
                         alignPopupRight: true
-                        dropdownWidth: 160
+                        dropdownWidth: Theme.iconSizeLarge * 5
                         currentValue: root.selectedTimerKey
                         options: root.timerPresets.map(preset => preset.label).concat(root.showStopwatch ? [I18n.trFor("dankPomodoroTimerPlusPlus", "Stopwatch")] : [])
                         optionValues: root.timerPresets.map(preset => preset.id).concat(root.showStopwatch ? ["stopwatch"] : [])
@@ -176,29 +175,33 @@ PluginComponent {
                     spacing: Theme.spacingM
                     Item {
                         width: parent.width
-                        height: 180
+                        height: Math.min(width, 5 * Theme.fontSizeDisplay)
                         Rectangle {
-                            width: 180
-                            height: 180
-                            radius: 90
+                            id: ring
+                            objectName: "timerRing"
+                            width: parent.height
+                            height: width
+                            radius: width / 2
                             anchors.centerIn: parent
                             color: "transparent"
-                            border.width: 8
+                            border.width: Theme.spacingS
                             border.color: Qt.alpha(root.getStateColor(), 0.2)
                             Canvas {
                                 id: progressCanvas
                                 renderStrategy: Canvas.Cooperative
-                                width: parent.width - 16
-                                height: parent.height - 16
+                                width: Math.max(0, ring.width - 2 * ring.border.width)
+                                height: width
                                 anchors.centerIn: parent
                                 onPaint: {
                                     const ctx = getContext("2d");
                                     ctx.clearRect(0, 0, width, height);
-                                    ctx.lineWidth = 8;
+                                    if (width <= ring.border.width)
+                                        return;
+                                    ctx.lineWidth = ring.border.width;
                                     ctx.strokeStyle = root.getStateColor();
                                     ctx.beginPath();
                                     const progress = root.timer.mode === "stopwatch" ? 1 : root.timer.durationMs > 0 ? root.timer.remainingMs / root.timer.durationMs : 0;
-                                    ctx.arc(width / 2, height / 2, (width - 8) / 2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress, false);
+                                    ctx.arc(width / 2, height / 2, (width - ring.border.width) / 2, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress, false);
                                     ctx.stroke();
                                 }
                                 Connections {
@@ -233,7 +236,7 @@ PluginComponent {
                         PomodoroIconButton {
                             objectName: "playPauseButton"
                             iconName: root.timer.running ? "pause" : "play_arrow"
-                            iconSize: 32
+                            iconSize: Theme.iconSizeLarge
                             textColor: root.getStateColor()
                             tooltipText: root.timer.running ? I18n.trFor("dankPomodoroTimerPlusPlus", "Pause") : I18n.trFor("dankPomodoroTimerPlusPlus", "Start")
                             onClicked: root.daemon?.toggleTimer()
@@ -287,9 +290,9 @@ PluginComponent {
                                 Layout.minimumWidth: 0
                                 maximumWidth: quickActionSection.width
                                 horizontalPadding: Theme.spacingS
-                                iconSize: 18
+                                iconSize: Theme.iconSizeSmall
                                 wrapText: false
-                                buttonHeight: 32
+                                buttonHeight: Theme.iconSizeLarge
                                 variant: "filled"
                                 text: {
                                     switch (modelData) {
@@ -325,7 +328,6 @@ PluginComponent {
                     }
                     MinuteChart {
                         objectName: "recentChart"
-                        height: 80
                         width: parent.width
                         bars: root.last7DaysData
                     }

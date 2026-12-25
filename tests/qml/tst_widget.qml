@@ -57,6 +57,10 @@ TestCase {
     }
 
     function test_initialAndDashboard() {
+        const ring = findChild(popup, "timerRing");
+        compare(ring.radius, ring.width / 2);
+        compare(ring.border.width, Theme.spacingS);
+        compare(findChild(popup, "playPauseButton").iconSize, Theme.iconSizeLarge);
         compare(widget.timer.remainingMs, 1500000);
         compare(widget.todayMinutes, 0);
         compare(widget.streakDays, 0);

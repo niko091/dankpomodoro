@@ -12,10 +12,11 @@ Rectangle {
     property string iconName: ""
     property color accent: Theme.primary
     property bool compact: false
-    height: compact ? 80 : Math.max(124, metricColumn.implicitHeight + 2 * iconTile.y)
+    readonly property real verticalPadding: compact ? Theme.spacingM : Theme.spacingL + Theme.spacingXS
+    height: Math.max(iconTile.height, metricColumn.implicitHeight, compact ? 4 * Theme.fontSizeMedium : 6 * Theme.fontSizeMedium) + 2 * verticalPadding
     radius: Theme.cornerRadius
     color: compact ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
-    border.width: compact ? 0 : 1
+    border.width: compact ? 0 : Theme.hairline(Screen.devicePixelRatio)
     border.color: Qt.alpha(Theme.surfaceText, 0.08)
     Accessible.role: Accessible.StaticText
     Accessible.name: title + ": " + value + (detail ? ". " + detail : "")
@@ -24,7 +25,7 @@ Rectangle {
         id: iconTile
         objectName: "statIcon"
         x: Theme.spacingL
-        y: card.compact ? (parent.height - height) / 2 : Theme.spacingL + Theme.spacingXS
+        y: card.compact ? (parent.height - height) / 2 : card.verticalPadding
         width: card.compact ? Theme.iconSizeMedium + 2 * Theme.spacingS : Theme.iconSize + Theme.spacingL + Theme.spacingXS
         height: width
         radius: Theme.cornerRadius

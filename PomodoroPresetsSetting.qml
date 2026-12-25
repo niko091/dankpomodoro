@@ -8,7 +8,8 @@ Column {
     required property var settingsRoot
     readonly property string pluginId: settingsRoot.pluginId
     property var profiles: []
-    readonly property real fieldWidth: Math.max(1, (width - 28 - Theme.spacingS * 3) / 3)
+    readonly property real removeButtonSize: Theme.iconSizeMedium + Theme.spacingS
+    readonly property real fieldWidth: Math.max(1, (width - removeButtonSize - Theme.spacingS * 3) / 3)
     spacing: Theme.spacingS
 
     function loadValue() {
@@ -139,8 +140,8 @@ Column {
             }
             PomodoroIconButton {
                 objectName: "profile-remove-" + index
-                controlSize: 28
-                iconSize: 18
+                controlSize: editor.removeButtonSize
+                iconSize: Theme.iconSizeSmall
                 anchors.verticalCenter: parent.verticalCenter
                 iconName: "remove"
                 tooltipText: I18n.trFor("dankPomodoroTimerPlusPlus", "Remove timer")
@@ -152,8 +153,8 @@ Column {
 
     PomodoroIconButton {
         objectName: "addTimerButton"
-        controlSize: 32
-        iconSize: 20
+        controlSize: Theme.iconSizeLarge
+        iconSize: Theme.iconSizeMedium
         iconName: "add"
         tooltipText: I18n.trFor("dankPomodoroTimerPlusPlus", "Add timer")
         onClicked: editor.addProfile()

@@ -7,7 +7,6 @@ import "Pomodoro.js" as Logic
 
 DModal {
     id: dashboard
-    property string pluginId: "dankPomodoroTimerPlusPlus"
     property var history: ({})
     property var sessionStats: Logic.Pomodoro.cleanSessionStats({})
     property var today: new Date()
@@ -53,7 +52,7 @@ DModal {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.margins: Theme.spacingXL
-                height: 48
+                height: 2 * Theme.iconSize
                 StyledText {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
@@ -198,7 +197,7 @@ DModal {
                                 width: parent.width
                                 spacing: Theme.spacingS
                                 StyledText {
-                                    height: 32
+                                    height: Theme.iconSizeLarge
                                     text: I18n.trFor("dankPomodoroTimerPlusPlus", "Focus time breakdown")
                                     color: Theme.surfaceText
                                     font.pixelSize: Theme.fontSizeMedium
@@ -233,7 +232,7 @@ DModal {
                                         objectName: "dashboard-group-" + modelData.key
                                         text: modelData.text
                                         variant: dashboard.grouping === modelData.key ? "tonal" : "text"
-                                        buttonHeight: 32
+                                        buttonHeight: Theme.iconSizeLarge
                                         wrapText: false
                                         onClicked: dashboard.grouping = modelData.key
                                     }
@@ -243,8 +242,7 @@ DModal {
                                 id: focusChart
                                 objectName: "dashboardChart"
                                 width: parent.width
-                                height: 260
-                                pluginId: dashboard.pluginId
+                                height: Theme.fontSizeSmall * 20 + Theme.spacingL
                                 bars: dashboard.chartData
                             }
                             Row {
@@ -257,7 +255,7 @@ DModal {
                                     text: I18n.trFor("dankPomodoroTimerPlusPlus", "Previous")
                                     iconName: "chevron_left"
                                     variant: "text"
-                                    buttonHeight: 32
+                                    buttonHeight: Theme.iconSizeLarge
                                     enabled: dashboard.canGoBack
                                     onClicked: dashboard.chartPage++
                                 }
@@ -270,7 +268,7 @@ DModal {
                                     text: I18n.trFor("dankPomodoroTimerPlusPlus", "Next")
                                     iconName: "chevron_right"
                                     variant: "text"
-                                    buttonHeight: 32
+                                    buttonHeight: Theme.iconSizeLarge
                                     enabled: dashboard.chartPage > 0
                                     onClicked: dashboard.chartPage--
                                 }

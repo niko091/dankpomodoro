@@ -15,6 +15,9 @@ QtObject {
     readonly property color surfaceContainerHighest: "#333640"
     readonly property color widgetIconColor: "#008877"
     readonly property int spacingXL: 24
+    readonly property int iconSizeSmall: 16
+    readonly property int iconSizeLarge: 32
+    readonly property int spacingXXS: 2
     readonly property int iconSizeMedium: 20
     readonly property int cornerRadiusS: 8
     readonly property int cornerRadiusXS: 4

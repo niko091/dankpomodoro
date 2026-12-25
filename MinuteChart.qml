@@ -5,11 +5,11 @@ import "Pomodoro.js" as Logic
 
 Row {
     id: chart
-    property string translationPluginId: "dankPomodoroTimerPlusPlus"
     readonly property var monthLabels: [I18n.trFor("dankPomodoroTimerPlusPlus", "Jan"), I18n.trFor("dankPomodoroTimerPlusPlus", "Feb"), I18n.trFor("dankPomodoroTimerPlusPlus", "Mar"), I18n.trFor("dankPomodoroTimerPlusPlus", "Apr"), I18n.trFor("dankPomodoroTimerPlusPlus", "May"), I18n.trFor("dankPomodoroTimerPlusPlus", "Jun"), I18n.trFor("dankPomodoroTimerPlusPlus", "Jul"), I18n.trFor("dankPomodoroTimerPlusPlus", "Aug"), I18n.trFor("dankPomodoroTimerPlusPlus", "Sep"), I18n.trFor("dankPomodoroTimerPlusPlus", "Oct"), I18n.trFor("dankPomodoroTimerPlusPlus", "Nov"), I18n.trFor("dankPomodoroTimerPlusPlus", "Dec")]
     property var bars: []
     readonly property real maximum: Logic.Pomodoro.maxMinutes(bars)
-    height: 120
+    readonly property real labelHeight: Theme.fontSizeSmall + Theme.spacingS
+    height: 4 * labelHeight
     spacing: Theme.spacingXS
     Repeater {
         model: chart.bars
@@ -29,17 +29,17 @@ Row {
             }
             Item {
                 width: parent.width
-                height: Math.max(0, chart.height - 40)
-                y: 20
+                height: Math.max(0, chart.height - 2 * chart.labelHeight)
+                y: chart.labelHeight
                 Rectangle {
                     width: parent.width
-                    height: 2
+                    height: Theme.spacingXXS
                     anchors.bottom: parent.bottom
                     color: Qt.alpha(Theme.primary, 0.15)
                 }
                 Rectangle {
                     width: parent.width
-                    height: modelData.minutes > 0 ? Math.max(3, modelData.minutes / chart.maximum * parent.height) : 0
+                    height: modelData.minutes > 0 ? Math.min(parent.height, Math.max(Theme.spacingXS, modelData.minutes / chart.maximum * parent.height)) : 0
                     anchors.bottom: parent.bottom
                     radius: Theme.cornerRadiusXS
                     color: Qt.alpha(Theme.primary, modelData.current ? 1 : 0.55)

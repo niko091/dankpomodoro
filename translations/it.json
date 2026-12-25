@@ -38,12 +38,6 @@
   "Choose Pomodoro timer": {
     "Choose Pomodoro timer": "Scegli timer Pomodoro"
   },
-  "Pomodoro timers · work / break (min)": {
-    "Pomodoro timers · work / break (min)": "Timer Pomodoro · lavoro / pausa (min)"
-  },
-  "Edit or add timers in the plugin settings.": {
-    "Edit or add timers in the plugin settings.": "Modifica o aggiungi timer nelle impostazioni del plugin."
-  },
   "Work": {
     "Work": "Lavoro"
   },
@@ -62,20 +56,11 @@
   "Reset": {
     "Reset": "Reset"
   },
-  "Timer": {
-    "Timer": "Timer"
-  },
   "Dashboard": {
     "Dashboard": "Dashboard"
   },
   "Last 7 days": {
     "Last 7 days": "Ultimi 7 giorni"
-  },
-  "Total work": {
-    "Total work": "Lavoro totale"
-  },
-  "Recorded work sessions only": {
-    "Recorded work sessions only": "Solo sessioni di lavoro registrate"
   },
   "Days": {
     "Days": "Giorni"
@@ -92,9 +77,6 @@
   "Next": {
     "Next": "Successivi"
   },
-  "Record at least one minute of work to get started.": {
-    "Record at least one minute of work to get started.": "Registra almeno un minuto di lavoro per iniziare."
-  },
   "Pomodoro++ Settings": {
     "Pomodoro++ Settings": "Impostazioni Pomodoro++"
   },
@@ -103,12 +85,6 @@
   },
   "Pomodoro timers": {
     "Pomodoro timers": "Timer Pomodoro"
-  },
-  "Available timers (work/break)": {
-    "Available timers (work/break)": "Timer disponibili (lavoro/pausa)"
-  },
-  "Comma-separated pairs in minutes, e.g. 25/5, 50/10, 90/15. Use whole numbers from 1 to 1440. Select a timer using the icon at the top right of the widget.": {
-    "Comma-separated pairs in minutes, e.g. 25/5, 50/10, 90/15. Use whole numbers from 1 to 1440. Select a timer using the icon at the top right of the widget.": "Coppie in minuti separate da virgole, ad esempio: 25/5, 50/10, 90/15. Durate intere da 1 a 1440. Selezionale dall’icona in alto a destra del widget."
   },
   "Behavior": {
     "Behavior": "Comportamento"
@@ -215,12 +191,6 @@
   "Long break": {
     "Long break": "Pausa lunga"
   },
-  "Long break duration (minutes)": {
-    "Long break duration (minutes)": "Durata della pausa lunga (minuti)"
-  },
-  "Optional manual break, from 1 to 1440 minutes. Default: 15.": {
-    "Optional manual break, from 1 to 1440 minutes. Default: 15.": "Pausa manuale opzionale, da 1 a 1440 minuti. Valore predefinito: 15."
-  },
   "Show the work quick action": {
     "Show the work quick action": "Mostra l’azione rapida di lavoro"
   },
@@ -284,12 +254,6 @@
   "%1% vs last week": {
     "%1% vs last week": "%1% rispetto alla settimana scorsa"
   },
-  "New activity this week": {
-    "New activity this week": "Nuova attività questa settimana"
-  },
-  "No change from last week": {
-    "No change from last week": "Nessuna variazione dalla settimana scorsa"
-  },
   "Sessions this week": {
     "Sessions this week": "Sessioni questa settimana"
   },
@@ -302,9 +266,6 @@
   "Average session length": {
     "Average session length": "Durata media delle sessioni"
   },
-  "Your typical focus time": {
-    "Your typical focus time": "La durata abituale del tuo lavoro"
-  },
   "Goals hit this month": {
     "Goals hit this month": "Obiettivi raggiunti questo mese"
   },
@@ -313,12 +274,6 @@
   },
   "%1 days": {
     "%1 days": "%1 giorni"
-  },
-  "%1 min daily goal": {
-    "%1 min daily goal": "Obiettivo giornaliero: %1 min"
-  },
-  "Set a daily goal in settings": {
-    "Set a daily goal in settings": "Imposta un obiettivo nelle impostazioni"
   },
   "Productivity insights": {
     "Productivity insights": "Indicatori di produttività"
@@ -341,20 +296,11 @@
   "Weekday": {
     "Weekday": "Giorno della settimana"
   },
-  "All recorded days": {
-    "All recorded days": "Tutti i giorni registrati"
-  },
   "%1 total hours": {
     "%1 total hours": "%1 ore totali"
   },
   "%1 total minutes": {
     "%1 total minutes": "%1 minuti totali"
-  },
-  "Session counts, averages and peak hour are tracked from %1.": {
-    "Session counts, averages and peak hour are tracked from %1.": "Conteggi delle sessioni, medie e ora più produttiva sono registrati dal %1."
-  },
-  "Record a session to start tracking session statistics.": {
-    "Record a session to start tracking session statistics.": "Registra una sessione per iniziare a raccogliere le statistiche sulle sessioni."
   },
   "Daily goal (minutes)": {
     "Daily goal (minutes)": "Obiettivo giornaliero (minuti)"
