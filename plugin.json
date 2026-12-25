@@ -2,7 +2,7 @@
     "id": "dankPomodoroTimerPlusPlus",
     "name": "Dank Pomodoro Timer++",
     "description": "Pomodoro timer with configurable presets, work minutes, streaks and history dashboard",
-    "version": "1.5.0",
+    "version": "1.0.0",
     "license": "MIT",
     "author": "Dux Labs; Pomodoro++ contributors",
     "icon": "timer",
