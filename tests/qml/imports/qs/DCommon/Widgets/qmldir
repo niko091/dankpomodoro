@@ -6,3 +6,4 @@ DButton 1.0 DButton.qml
 NumericText 1.0 NumericText.qml
 DDropdown 1.0 DDropdown.qml
 DTextField 1.0 DTextField.qml
+DFlickable 1.0 DFlickable.qml

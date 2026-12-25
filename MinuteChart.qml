@@ -41,7 +41,7 @@ Row {
                     width: parent.width
                     height: modelData.minutes > 0 ? Math.max(3, modelData.minutes / chart.maximum * parent.height) : 0
                     anchors.bottom: parent.bottom
-                    radius: 3
+                    radius: Theme.cornerRadiusXS
                     color: Qt.alpha(Theme.primary, modelData.current ? 1 : 0.55)
                 }
             }

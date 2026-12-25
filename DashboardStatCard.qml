@@ -12,7 +12,7 @@ Rectangle {
     property string iconName: ""
     property color accent: Theme.primary
     property bool compact: false
-    height: compact ? 80 : Math.max(124, metricColumn.implicitHeight + 40)
+    height: compact ? 80 : Math.max(124, metricColumn.implicitHeight + 2 * iconTile.y)
     radius: Theme.cornerRadius
     color: compact ? Theme.surfaceContainerHighest : Theme.surfaceContainerHigh
     border.width: compact ? 0 : 1
@@ -23,25 +23,25 @@ Rectangle {
     Rectangle {
         id: iconTile
         objectName: "statIcon"
-        x: 16
-        y: card.compact ? (parent.height - height) / 2 : 20
-        width: card.compact ? 36 : 44
+        x: Theme.spacingL
+        y: card.compact ? (parent.height - height) / 2 : Theme.spacingL + Theme.spacingXS
+        width: card.compact ? Theme.iconSizeMedium + 2 * Theme.spacingS : Theme.iconSize + Theme.spacingL + Theme.spacingXS
         height: width
         radius: Theme.cornerRadius
         color: Qt.alpha(card.accent, 0.16)
         DIcon {
             anchors.centerIn: parent
             name: card.iconName
-            size: card.compact ? 20 : 24
+            size: card.compact ? Theme.iconSizeMedium : Theme.iconSize
             color: card.accent
         }
     }
     Column {
         id: metricColumn
-        x: iconTile.x + iconTile.width + 12
+        x: iconTile.x + iconTile.width + Theme.spacingM
         y: card.compact ? (card.height - implicitHeight) / 2 : iconTile.y
-        width: parent.width - x - 16
-        spacing: 4
+        width: parent.width - x - Theme.spacingL
+        spacing: Theme.spacingXS
         StyledText {
             id: valueText
             objectName: "statValue"
@@ -67,16 +67,16 @@ Rectangle {
             objectName: "statComparison"
             readonly property string text: card.detail
             readonly property color comparisonColor: card.comparisonChange === null ? Theme.surfaceVariantText : card.comparisonChange < 0 ? Theme.error : Theme.success
-            width: card.comparisonBadge ? Math.min(parent.width, comparisonText.implicitWidth + 16) : parent.width
-            height: comparisonText.implicitHeight + (card.comparisonBadge ? 8 : 0)
+            width: card.comparisonBadge ? Math.min(parent.width, comparisonText.implicitWidth + 2 * Theme.spacingS) : parent.width
+            height: comparisonText.implicitHeight + (card.comparisonBadge ? 2 * Theme.spacingXS : 0)
             visible: card.detail.length > 0
             radius: height / 2
             color: !card.comparisonBadge ? "transparent" : card.comparisonChange === null ? Theme.surfaceContainerHighest : Qt.alpha(comparisonColor, 0.16)
             StyledText {
                 id: comparisonText
                 anchors.fill: parent
-                anchors.leftMargin: card.comparisonBadge ? 8 : 0
-                anchors.rightMargin: card.comparisonBadge ? 8 : 0
+                anchors.leftMargin: card.comparisonBadge ? Theme.spacingS : 0
+                anchors.rightMargin: card.comparisonBadge ? Theme.spacingS : 0
                 verticalAlignment: Text.AlignVCenter
                 text: (card.comparisonBadge && card.comparisonChange !== null ? (card.comparisonChange < 0 ? "↓ " : "↑ ") : "") + card.detail
                 color: card.comparisonBadge ? parent.comparisonColor : card.accent

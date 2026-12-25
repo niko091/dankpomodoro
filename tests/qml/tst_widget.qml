@@ -77,6 +77,7 @@ TestCase {
         for (const pill of [horizontal, vertical]) {
             verify(pill !== null);
             compare(findChild(pill, "barTimerIcon").size, 24);
+            compare(findChild(pill, "barTimerIcon").color, Theme.widgetIconColor);
             compare(findChild(pill, "barTimerText").font.pixelSize, 14);
         }
         compare(findChild(vertical, "barTimerText").text, "25\n00");
@@ -111,6 +112,7 @@ TestCase {
     function test_daemonCompletesAfterLastWidgetIsRemoved() {
         const second = createTemporaryObject(widgetFactory, testCase);
         compare(widget.daemon, second.daemon);
+        compare(findChild(daemon, "sessionTimer").interval, 1000);
         const ipc = findChild(daemon, "pomodoroIpc");
         compare(ipc.target, "pomodoroTimerPlusPlus");
         compare(findChild(widget, "pomodoroIpc"), null);
@@ -495,9 +497,8 @@ TestCase {
         compare(PluginService.loadPluginState(widget.pluginId, "activePreset", ""), "stopwatch");
         setSettings({ autoSetDND: true });
         widget.daemon.toggleTimer();
-        wait(300);
         verify(widget.timer.running);
-        verify(widget.timer.elapsedMs > 0);
+        tryVerify(() => widget.timer.elapsedMs > 0);
         compare(SessionData.doNotDisturb, true);
         compare(Quickshell.commands.length, 0);
         const now = Date.now();

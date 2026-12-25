@@ -82,7 +82,7 @@ PluginComponent {
                 objectName: "barTimerIcon"
                 name: root.getStateIcon()
                 size: root.iconSize
-                color: root.getStateColor()
+                color: Theme.widgetIconColor
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -111,7 +111,7 @@ PluginComponent {
                 objectName: "barTimerIcon"
                 name: root.getStateIcon()
                 size: root.iconSize
-                color: root.getStateColor()
+                color: Theme.widgetIconColor
                 anchors.horizontalCenter: parent.horizontalCenter
             }
 

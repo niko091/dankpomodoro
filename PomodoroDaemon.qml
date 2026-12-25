@@ -103,7 +103,7 @@ Item {
     }
     Timer {
         objectName: "sessionTimer"
-        interval: 250
+        interval: 1000
         repeat: true
         running: root.timer.running
         onTriggered: {

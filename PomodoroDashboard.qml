@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Controls as Controls
 import qs.Common
 import qs.Modals.Common
 import qs.Modules.Settings.Widgets
@@ -40,7 +39,7 @@ DModal {
     content: Component {
         Item {
             id: page
-            implicitHeight: heading.y + heading.height + 16 + dashboardColumn.implicitHeight + 24
+            implicitHeight: heading.y + heading.height + Theme.spacingL + dashboardColumn.implicitHeight + Theme.spacingXL
             focus: true
             Binding {
                 target: dashboard
@@ -53,7 +52,7 @@ DModal {
                 anchors.top: parent.top
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: 24
+                anchors.margins: Theme.spacingXL
                 height: 48
                 StyledText {
                     anchors.left: parent.left
@@ -67,32 +66,32 @@ DModal {
                     objectName: "closeDashboardButton"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    controlSize: 36
+                    controlSize: Theme.iconSize + Theme.spacingM
+                    iconSize: Theme.iconSize
                     iconName: "close"
                     tooltipText: I18n.trFor("dankPomodoroTimerPlusPlus", "Close")
                     onClicked: dashboard.close()
                 }
             }
-            Flickable {
+            DFlickable {
                 anchors.top: heading.bottom
                 anchors.bottom: parent.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.margins: 24
-                anchors.topMargin: 16
+                anchors.margins: Theme.spacingXL
+                anchors.topMargin: Theme.spacingL
                 clip: true
                 contentWidth: width
                 contentHeight: dashboardColumn.implicitHeight
                 boundsBehavior: Flickable.StopAtBounds
-                Controls.ScrollBar.vertical: Controls.ScrollBar {}
                 Column {
                     id: dashboardColumn
                     width: parent.width
-                    spacing: 20
+                    spacing: Theme.spacingL + Theme.spacingXS
                     Grid {
                         width: parent.width
                         columns: Math.max(1, Math.min(4, Math.floor((width + spacing) / 266)))
-                        spacing: 16
+                        spacing: Theme.spacingL
                         property real cardWidth: (width - spacing * (columns - 1)) / columns
                         DashboardStatCard {
                             objectName: "weeklyMinutesCard"
@@ -132,20 +131,20 @@ DModal {
                     }
                     StyledRect {
                         width: parent.width
-                        height: insightsColumn.implicitHeight + 32
+                        height: insightsColumn.implicitHeight + 2 * Theme.spacingL
                         radius: Theme.cornerRadius
                         color: Theme.surfaceContainerHigh
                         Column {
                             id: insightsColumn
-                            x: 16
-                            y: 16
-                            width: parent.width - 32
-                            spacing: 16
+                            x: Theme.spacingL
+                            y: Theme.spacingL
+                            width: parent.width - 2 * Theme.spacingL
+                            spacing: Theme.spacingL
                             Row {
-                                spacing: 8
+                                spacing: Theme.spacingS
                                 DIcon {
                                     name: "lightbulb"
-                                    size: 20
+                                    size: Theme.iconSizeMedium
                                     color: Theme.warning
                                 }
                                 StyledText {
@@ -158,7 +157,7 @@ DModal {
                             Grid {
                                 width: parent.width
                                 columns: width >= 650 ? 3 : 1
-                                spacing: 12
+                                spacing: Theme.spacingM
                                 property real cardWidth: (width - spacing * (columns - 1)) / columns
                                 DashboardStatCard {
                                     compact: true
@@ -186,18 +185,18 @@ DModal {
                     }
                     StyledRect {
                         width: parent.width
-                        height: graphColumn.implicitHeight + 32
+                        height: graphColumn.implicitHeight + 2 * Theme.spacingL
                         color: Theme.surfaceContainerHigh
                         radius: Theme.cornerRadius
                         Column {
                             id: graphColumn
-                            x: 16
-                            y: 16
-                            width: parent.width - 32
-                            spacing: 16
+                            x: Theme.spacingL
+                            y: Theme.spacingL
+                            width: parent.width - 2 * Theme.spacingL
+                            spacing: Theme.spacingL
                             Flow {
                                 width: parent.width
-                                spacing: 8
+                                spacing: Theme.spacingS
                                 StyledText {
                                     height: 32
                                     text: I18n.trFor("dankPomodoroTimerPlusPlus", "Focus time breakdown")
@@ -251,7 +250,7 @@ DModal {
                             Row {
                                 width: parent.width
                                 visible: dashboard.grouping === "years"
-                                spacing: 8
+                                spacing: Theme.spacingS
                                 DButton {
                                     id: previousButton
                                     visible: dashboard.grouping === "years"
@@ -263,7 +262,7 @@ DModal {
                                     onClicked: dashboard.chartPage++
                                 }
                                 Item {
-                                    width: Math.max(0, parent.width - (previousButton.visible ? previousButton.width + 8 : 0) - (nextButton.visible ? nextButton.width + 8 : 0))
+                                    width: Math.max(0, parent.width - (previousButton.visible ? previousButton.width + parent.spacing : 0) - (nextButton.visible ? nextButton.width + parent.spacing : 0))
                                 }
                                 DButton {
                                     id: nextButton
@@ -280,15 +279,15 @@ DModal {
                     }
                     StyledRect {
                         width: parent.width
-                        height: totals.implicitHeight + 32
+                        height: totals.implicitHeight + 2 * Theme.spacingL
                         color: Theme.surfaceContainerHigh
                         radius: Theme.cornerRadius
                         Flow {
                             id: totals
                             anchors.horizontalCenter: parent.horizontalCenter
-                            y: 16
-                            width: Math.min(parent.width - 32, totalHours.implicitWidth + totalMinutes.implicitWidth + totalSessions.implicitWidth + spacing * 2)
-                            spacing: 24
+                            y: Theme.spacingL
+                            width: Math.min(parent.width - 2 * Theme.spacingL, totalHours.implicitWidth + totalMinutes.implicitWidth + totalSessions.implicitWidth + spacing * 2)
+                            spacing: Theme.spacingXL
                             StyledText {
                                 id: totalHours
                                 text: I18n.trFor("dankPomodoroTimerPlusPlus", "%1 total hours").arg((dashboard.summary.totalMinutes / 60).toFixed(1))

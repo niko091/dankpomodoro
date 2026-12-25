@@ -91,7 +91,7 @@ Item {
         x: Math.max(0, Math.min(chart.width - width, hoverArea.mouseX - width / 2))
         y: Math.max(0, hoverArea.mouseY - height - 12)
         color: Theme.surfaceContainerHighest
-        radius: 8
+        radius: Theme.cornerRadiusS
         StyledText {
             id: tooltip
             anchors.centerIn: parent
